@@ -54,3 +54,5 @@ custom-reaction-fork/
 ## Disclaimer
 
 This project is intended for educational and client-side customization purposes on Zalo Web and is not affiliated with or endorsed by Zalo or VNG Corporation.
+
+Big thanks to ncdai for his Zadark extension, which is used to build this silly project
