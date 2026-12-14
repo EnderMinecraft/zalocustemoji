@@ -1,0 +1,45 @@
+/*
+  ZaDark – Zalo Dark Mode
+  Made by Quaric
+*/
+
+:root {
+  color-scheme: light dark;
+}
+
+html[data-zadark-theme="light"] {
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+html[data-zadark-theme="dark"] {
+  body {
+    -webkit-font-smoothing: auto;
+    border: 1px solid var(--border-base);
+  }
+
+  div::-webkit-scrollbar-thumb {
+    background: var(--zadark-grey-300);
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-width: 480px;
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+}
+
+html {
+  background: var(--zadark-white-300);
+
+  &.zdkf-loading body {
+    opacity: 0;
+  }
+
+  &.zdkf-active body {
+    opacity: 1;
+  }
+}

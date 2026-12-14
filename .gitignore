@@ -1,0 +1,23 @@
+node_modules/
+
+.DS_Store
+*.pem
+
+# ZaDark
+build/
+dist/
+.zadark
+.env*
+tools/macos/notarytool_log.json
+
+# Xcode
+## User settings
+xcuserdata/
+## Xcode 8 and earlier
+*.xcscmblueprint
+*.xccheckout
+
+# Safari Extension
+src/web/vendor/safari/ZaDark Extension/Resources/*
+!src/web/vendor/safari/ZaDark Extension/Resources/images
+!src/web/vendor/safari/ZaDark Extension/Resources/.gitkeep

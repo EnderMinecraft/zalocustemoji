@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zalo Custom Reactions</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Zalo Custom Reactions</h1>
+      <span class="badge">MV3</span>
+    </header>
+
+    <section class="card">
+      <div class="row-between">
+        <label class="toggle-label" for="overrideMode">
+          <strong>Override Mode</strong>
+          <span class="hint">Swap target rType on outgoing sendReaction</span>
+        </label>
+        <input type="checkbox" id="overrideMode" />
+      </div>
+      <div class="inline-field">
+        <label for="overrideTargetRType">Target rType to swap (e.g. 3 = 👍):</label>
+        <input type="number" id="overrideTargetRType" min="0" value="3" />
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Add Custom Reaction</h2>
+      <form id="addForm" class="add-form">
+        <input type="text" id="inputLabel" placeholder="Label (e.g. Fire)" required />
+        <input type="text" id="inputIcon" placeholder="rIcon (🔥 or test)" required />
+        <input type="number" id="inputType" placeholder="rType (252)" min="0" required />
+        <button type="submit" class="btn-primary">Add</button>
+      </form>
+      <ul id="reactionList" class="reaction-list"></ul>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <h2>API Verification Log</h2>
+        <button type="button" id="clearLogsBtn" class="btn-link">Clear</button>
+      </div>
+      <div id="apiLogs" class="api-logs">
+        <div class="empty">No reaction requests captured yet.</div>
+      </div>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

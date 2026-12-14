@@ -1,0 +1,6 @@
+{
+  "assets": [
+    "./build/pc/assets/**/*",
+    "./build/pc/packages/ps-list/vendor/*"
+  ]
+}

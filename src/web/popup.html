@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi" data-zadark-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>ZaDark – Zalo Dark Mode</title>
+
+  <link rel="stylesheet" href="css/zadark-fonts.min.css">
+  <link rel="stylesheet" href="css/zadark-popup.min.css">
+  <link rel="stylesheet" href="css/popup.min.css">
+</head>
+
+<body id="zadark-popup">
+  <div class="zadark-popup__header">
+    <div class="zadark-popup__header__logo">
+      <img src="images/zadark-lockup.svg" alt="ZaDark" class="zadark-popup__header__logo-img" />
+    </div>
+
+    <div class="zadark-popup__header__menu-list">
+      <span class="zadark-popup__header__menu-item zadark-popup__header__menu-divider">
+        <a href="https://zadark.com?utm_source=zadark-web" title="Website" target="_blank">Website</a>
+      </span>
+
+      <span class="zadark-popup__header__menu-item">
+        <a href="https://github.com/ncdai/zadark/issues/new" title="Góp ý" target="_blank">Góp ý</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="zadark-popup__main">
+    <div class="zadark-panel">
+      <div class="zadark-panel__body">
+        <div id="js-radio-input-theme" class="zadark-radio__list zadark-radio__list--row">
+          <label class="zadark-radio">
+            <input type="radio" name="theme" value="light" class="zadark-radio__input">
+            <span class="zadark-radio__checkmark"></span>
+            <span class="zadark-radio__label">
+              <span>Sáng</span>
+            </span>
+          </label>
+
+          <label class="zadark-radio">
+            <input type="radio" name="theme" value="dark" class="zadark-radio__input">
+            <span class="zadark-radio__checkmark"></span>
+            <span class="zadark-radio__label">
+              <span>Tối</span>
+            </span>
+          </label>
+
+          <label class="zadark-radio">
+            <input type="radio" name="theme" value="auto" class="zadark-radio__input">
+            <span class="zadark-radio__checkmark"></span>
+            <span class="zadark-radio__label">
+              <span>Hệ thống</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="font-settings">
+          <label class="font-settings__label">
+            Phông chữ từ <a href="https://zadark.com/blog/use-google-fonts" target="_blank">Google Fonts</a>
+          </label>
+
+          <input id="js-input-font-family" class="zadark-input" placeholder="Mặc định">
+        </div>
+
+        <div class="font-settings font-settings--hotkeys">
+          <label class="font-settings__label" style="flex: 1;">
+            Cỡ chữ của tin nhắn
+          </label>
+
+          <select id="js-select-font-size" class="zadark-select">
+            <option value="12">12px</option>
+            <option value="13">13px</option>
+            <option value="14">14px</option>
+            <option value="15">15px</option>
+            <option value="16">16px</option>
+            <option value="17">17px</option>
+            <option value="18">18px</option>
+            <option value="19">19px</option>
+            <option value="20">20px</option>
+            <option value="21">21px</option>
+            <option value="22">22px</option>
+            <option value="23">23px</option>
+            <option value="24">24px</option>
+          </select>
+        </div>
+
+        <div class="font-settings">
+          <label class="font-settings__label" style="flex: 1;">
+            Dịch tin nhắn
+            <i class="zadark-icon zadark-icon--question" data-tippy-content='<p>Bạn di chuyển chuột vào đoạn tin nhắn và chọn biểu tượng <i class="zadark-icon zadark-icon--translate" style="position: relative; top: 3px; font-size: 18px;"></i> để dịch tin nhắn.</p><p>Bạn có 20 lượt dịch tin nhắn mỗi ngày.</p>'></i>
+          </label>
+
+          <select id="js-select-translate-target" class="zadark-select"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="zadark-panel">
+      <div class="zadark-panel__body">
+        <div class="zadark-switch__list">
+          <div class="zadark-switch">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-hide-latest-message">
+              Ẩn <strong>Tin nhắn gần nhất</strong>
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Để xem nội dung tin nhắn, bạn di chuột vào<br/>"<strong>Tên cuộc trò chuyện</strong>" cần xem'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-hide-latest-message">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch zadark-switch--border-default">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-hide-thread-chat-message">
+              Ẩn <strong>Tin nhắn</strong> trong cuộc trò chuyện
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Truy cập <strong>Cài đặt ZaDark</strong> trên Zalo Web<br/>để xem hướng dẫn'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-hide-thread-chat-message">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-hide-conv-avatar">
+              Ẩn <strong>Ảnh đại diện</strong> cuộc trò chuyện
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Để xem Ảnh đại diện, bạn di chuyển chuột vào<br/>"<strong>Ảnh đại diện</strong>" cần xem'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-hide-conv-avatar">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch zadark-switch--border-default">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-hide-conv-name">
+              Ẩn <strong>Tên</strong> cuộc trò chuyện
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Để xem Tên cuộc trò chuyện, bạn di chuyển chuột vào "<strong>Tên cuộc trò chuyện</strong>" cần xem'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-hide-conv-name">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-block-typing">
+              Ẩn trạng thái <strong>Đang soạn tin</strong>
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Người khác sẽ không thấy trạng thái <strong>Đang soạn tin</strong> của bạn, nhưng bạn vẫn thấy trạng thái của họ. Đây là điểm khác biệt giữa cài đặt từ ZaDark và Zalo.'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-block-typing">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch">
+            <label class="zadark-switch__label zadark-switch__label--helper" for="js-switch-block-delivered">
+              Ẩn trạng thái <strong>Đã nhận</strong>
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='Người khác sẽ không thấy trạng thái <strong>Đã nhận</strong> tin nhắn của bạn, nhưng bạn vẫn thấy trạng thái của họ. Đây là điểm khác biệt giữa cài đặt từ ZaDark và Zalo.'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-block-delivered">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="zadark-switch">
+            <label class="zadark-switch__label" for="js-switch-block-seen">
+              Ẩn trạng thái <strong>Đã xem</strong>
+              <i class="zadark-icon zadark-icon--question" data-tippy-content='<p>Người khác sẽ không thấy trạng thái <strong>Đã xem</strong> tin nhắn của bạn, nhưng bạn vẫn thấy trạng thái của họ. Đây là điểm khác biệt giữa cài đặt từ ZaDark và Zalo.</p><p>Tuy nhiên, trạng thái của các tin nhắn bạn đã xem trên Zalo Web sẽ <strong>không được đồng bộ</strong> với máy chủ Zalo, bạn cần phải xem lại tin nhắn trên Zalo Mobile để đồng bộ.</p>'></i>
+            </label>
+
+            <label class="zadark-switch__checkbox">
+              <input class="zadark-switch__input" type="checkbox" id="js-switch-block-seen">
+              <span class="zadark-switch__slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button id="js-btn-scroll" data-tippy-content="Cuộn xuống">
+    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512"><path d="M413.1 222.5l22.2 22.2c9.4 9.4 9.4 24.6 0 33.9L241 473c-9.4 9.4-24.6 9.4-33.9 0L12.7 278.6c-9.4-9.4-9.4-24.6 0-33.9l22.2-22.2c9.5-9.5 25-9.3 34.3.4L184 343.4V56c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24v287.4l114.8-120.5c9.3-9.8 24.8-10 34.3-.4z" fill="currentColor" /></svg>
+  </button>
+
+  <script src="libs/libs.min.js"></script>
+  <script src="js/zadark-shared.min.js"></script>
+  <script src="js/fonts.min.js"></script>
+  <script src="js/browser.min.js"></script>
+  <script src="js/utils.min.js"></script>
+  <script src="js/zadark-translate.min.js"></script>
+  <script src="js/popup.min.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Zalo Custom Reactions",
+  "version": "1.0.0",
+  "description": "Minimal Manifest V3 extension for custom message reactions and protocol inspection on Zalo Web (chat.zalo.me).",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://chat.zalo.me/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Zalo Custom Reactions"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://chat.zalo.me/*"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "css": [
+        "content-styles.css"
+      ],
+      "js": [
+        "content-bridge.js"
+      ]
+    },
+    {
+      "matches": [
+        "*://chat.zalo.me/*"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "js": [
+        "inject-main.js"
+      ]
+    }
+  ]
+}

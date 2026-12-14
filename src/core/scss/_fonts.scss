@@ -1,0 +1,6 @@
+@import "zadark-icons";
+
+@mixin zadark-fonts($fontsPath) {
+  // ZaDark Icons
+  @include zadark-icons($fontsPath);
+}

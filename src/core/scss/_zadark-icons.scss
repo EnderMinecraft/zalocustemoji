@@ -1,0 +1,39 @@
+@mixin zadark-icons($fontsPath) {
+  @font-face {
+    font-family: "ZaDarkIcons";
+    src:
+      url("#{$fontsPath}/ZaDarkIcons.ttf?ox8fuo") format("truetype"),
+      url("#{$fontsPath}/ZaDarkIcons.woff?ox8fuo") format("woff"),
+      url("#{$fontsPath}/ZaDarkIcons.svg?ox8fuo#icomoon") format("svg");
+    font-weight: 400;
+    font-style: normal;
+  }
+
+  .zadark-icon {
+    font: normal normal normal 14px/1 ZaDarkIcons;
+
+    &--zadark::before {
+      content: "\e903";
+    }
+
+    &--user:before {
+      content: "\e901";
+    }
+
+    &--group:before {
+      content: "\e900";
+    }
+
+    &--question:before {
+      content: "\e902";
+    }
+
+    &--play-circle:before {
+      content: "\e904";
+    }
+
+    &--translate:before {
+      content: "\e906";
+    }
+  }
+}

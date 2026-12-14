@@ -1,0 +1,20 @@
+{
+  "name": "zadark-pc",
+  "description": "Dark Mode cho Zalo",
+  "version": "26.4",
+  "main": "index.js",
+  "repository": "https://github.com/ncdai/zadark.git",
+  "author": {
+    "name": "Quaric",
+    "email": "hello@quaric.com",
+    "url": "https://quaric.com"
+  },
+  "contributors": [
+    {
+      "name": "Nguyen Chanh Dai",
+      "email": "dai@chanhdai.com",
+      "url": "https://github.com/ncdai"
+    }
+  ],
+  "license": "MPL-2.0"
+}

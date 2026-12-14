@@ -1,0 +1,280 @@
+@mixin expand-zalo-reaction {
+  .emoji-list-wrapper.hide-elist {
+    .zadark-reaction__popover-content {
+      display: none;
+    }
+  }
+
+  .reaction-emoji-list[data-zadark-quick="true"] {
+    // Hide Zalo's native emojis, but keep the clear reaction button (.reaction-emoji-icon > i.clear-react)
+    > .reaction-emoji-icon:not(.zadark-reaction__quick):not(:has(> .clear-react)) {
+      display: none;
+    }
+
+    // React may add the clear button before our quick emojis or after the "+" trigger,
+    // so keep Zalo's native order: emojis, clear button, "+"
+    > .reaction-emoji-icon:has(> .clear-react),
+    > .clear-react {
+      order: 1;
+    }
+
+    > .zadark-reaction {
+      order: 2;
+    }
+  }
+
+  // Zalo positions its quick emoji with ".reaction-emoji-icon > span" (absolute, left: 0, inline top: 2px).
+  // Our span sits inside .zadark-reaction__emoji, so fill the icon box and position the span the same way.
+  .zadark-reaction__quick .zadark-reaction__emoji {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    > span {
+      position: absolute;
+      left: 0;
+      top: 2px;
+    }
+  }
+
+  .zadark-reaction {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 0 8px;
+
+    &[data-open="true"] {
+      .zadark-reaction__popover-trigger svg {
+        transform: rotate(45deg);
+      }
+
+      .zadark-reaction__popover-content {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    &[data-open="false"] {
+      .zadark-reaction__popover-content {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+  }
+
+  .zadark-reaction__popover-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    width: 22px;
+    height: 22px;
+
+    border: 0;
+    border-radius: 11px;
+    background: var(--N30);
+    color: var(--text-primary);
+    cursor: pointer;
+
+    svg {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.2s ease-in-out;
+    }
+  }
+
+  .zadark-reaction__popover-content {
+    position: absolute;
+    top: 0;
+
+    display: flex;
+    flex-direction: column;
+    width: 268px;
+    // Grows with the favorite/recent rows; keep the bottom edge where the 202px popover used to sit
+    transform: translate(-180px, calc(-100% + 4px));
+
+    border: 1px solid var(--zadark-reaction-border);
+    background-color: var(--zadark-reaction-background);
+    border-radius: var(--zadark-rounded-base);
+    box-shadow: 4px 4px 12px var(--BA50);
+    transition:
+      opacity 0.2s ease-in-out,
+      visibility 0.2s ease-in-out;
+  }
+
+  .zadark-reaction__popover-content__list {
+    position: relative;
+    overflow: auto;
+
+    flex-shrink: 0;
+    height: 162px;
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 5px;
+
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .zadark-reaction__popover-content__row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    &[data-visible="true"] {
+      padding: 2px 5px;
+      border-top: 1px solid var(--border);
+    }
+
+    &[data-visible="false"] {
+      display: none;
+    }
+
+    // Small usage hint next to the row icon, shown while the row has no emojis
+    &-hint {
+      grid-column: 2 / -1;
+      align-self: center;
+      padding: 0 5px;
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--text-secondary);
+    }
+
+    &-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      color: var(--text-secondary);
+    }
+
+    .emoji-sizer.emoji-outer {
+      top: 0;
+    }
+  }
+
+  .zadark-reaction__emoji {
+    transition: opacity 0.15s ease-in-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+
+    > span {
+      cursor: pointer;
+    }
+
+    &:hover > span {
+      animation: hover-reaction-icon 0.1s;
+      animation-fill-mode: forwards;
+    }
+
+    // Favorite row is full: dim briefly instead of pinning
+    &[data-favorite-full="true"] {
+      opacity: 0.3;
+    }
+
+    &--unicode {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  .zadark-reaction__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 6px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .zadark-reaction__input-row {
+    display: flex;
+    gap: 4px;
+  }
+
+  .zadark-reaction__input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--N20, rgba(128, 128, 128, 0.1));
+    color: var(--text-primary);
+    font-size: 11px;
+    outline: none;
+  }
+
+  .zadark-reaction__tabs {
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .zadark-reaction__tab {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[data-active="true"] {
+      background: rgba(0, 104, 255, 0.16);
+      color: #0068ff;
+    }
+  }
+
+  .zadark-reaction__popover-content__list--unicode {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .zadark-reaction__unicode-glyph {
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .zadark-reaction__badge-override {
+    background: none !important;
+    background-image: none !important;
+    font-size: 14px !important;
+    text-indent: 0 !important;
+    width: auto !important;
+    min-width: 16px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .zadark-reaction__custom-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    font-style: normal !important;
+    text-indent: 0 !important;
+    color: var(--text-primary) !important;
+    background: none !important;
+    background-image: none !important;
+    vertical-align: middle !important;
+  }
+}
