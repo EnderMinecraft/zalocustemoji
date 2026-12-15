@@ -1,4 +1,32 @@
-/* Styles for injected custom reaction picker, Unicode emoji popover, and rendered badges on Zalo Web */
+:root {
+  --zcr-bg: #ffffff;
+  --zcr-surface: #f0f2f5;
+  --zcr-input-bg: #f5f7fa;
+  --zcr-text: #1c1e21;
+  --zcr-muted: #65676b;
+  --zcr-border: rgba(128, 128, 128, 0.28);
+  --zcr-accent: #0068ff;
+  --zcr-accent-bg: rgba(0, 104, 255, 0.14);
+  --zcr-danger: #d93025;
+  --zcr-danger-bg: rgba(217, 48, 37, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zcr-bg: #242526;
+    --zcr-surface: #3a3b3c;
+    --zcr-input-bg: #3a3b3c;
+    --zcr-text: #e4e6eb;
+    --zcr-muted: #b0b3b8;
+    --zcr-border: rgba(255, 255, 255, 0.16);
+    --zcr-accent: #4d94ff;
+    --zcr-accent-bg: rgba(77, 148, 255, 0.2);
+    --zcr-danger: #f28b82;
+    --zcr-danger-bg: rgba(242, 139, 130, 0.18);
+  }
+}
+
+/* Styles for injected custom reaction picker, Unicode emoji popover, sticker triggers, and rendered badges on Zalo Web */
 
 .zcr-picker {
   position: relative;
@@ -16,8 +44,8 @@
   padding: 0;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 50%;
-  background: var(--N30, #f0f2f5);
-  color: var(--text-primary, #1c1e21);
+  background: var(--zcr-surface);
+  color: var(--zcr-text);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
@@ -30,10 +58,8 @@
 }
 
 .zcr-popover {
-  position: absolute;
-  bottom: 32px;
-  right: 0;
-  z-index: 99999;
+  position: fixed;
+  z-index: 999999;
   display: none;
   flex-direction: column;
   gap: 6px;
@@ -42,13 +68,13 @@
   padding: 10px;
   border-radius: 12px;
   border: 1px solid rgba(128, 128, 128, 0.25);
-  background: var(--BG-layer-1, #ffffff);
-  color: var(--text-primary, #1c1e21);
+  background: var(--zcr-bg);
+  color: var(--zcr-text);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-.zcr-picker[data-open="true"] .zcr-popover {
+.zcr-popover[data-open="true"] {
   display: flex;
 }
 
@@ -62,14 +88,14 @@
   padding: 5px 8px;
   border: 1px solid rgba(128, 128, 128, 0.3);
   border-radius: 6px;
-  background: var(--N10, #f5f7fa);
-  color: var(--text-primary, #1c1e21);
+  background: var(--zcr-input-bg);
+  color: var(--zcr-text);
   font-size: 12px;
   outline: none;
 }
 
 .zcr-input:focus {
-  border-color: #0068ff;
+  border-color: var(--zcr-accent);
 }
 
 .zcr-tabs {
@@ -90,15 +116,15 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-secondary, #65676b);
+  color: var(--zcr-muted);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .zcr-tab[data-active="true"] {
-  background: rgba(0, 104, 255, 0.14);
-  color: #0068ff;
+  background: var(--zcr-accent-bg);
+  color: var(--zcr-accent);
 }
 
 .zcr-scroll-body {
@@ -121,7 +147,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: var(--text-secondary, #65676b);
+  color: var(--zcr-muted);
 }
 
 .zcr-custom-row {
@@ -146,7 +172,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-primary, #1c1e21);
+  color: var(--zcr-text);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -154,19 +180,20 @@
 }
 
 .zcr-emoji-btn:hover {
-  background: rgba(0, 104, 255, 0.14);
+  background: var(--zcr-accent-bg);
   transform: scale(1.12);
 }
 
 .zcr-emoji-btn--text {
   font-size: 12px;
   padding: 0 7px;
+  white-space: nowrap;
   background: rgba(128, 128, 128, 0.12);
 }
 
 .zcr-empty-hint {
   font-size: 11px;
-  color: var(--text-secondary, #65676b);
+  color: var(--zcr-muted);
   font-style: italic;
   padding: 2px 0;
 }
@@ -199,4 +226,107 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+/* Sticker Message Hover Trigger & Reaction Badge */
+.zcr-sticker-host {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+.zcr-sticker-picker {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 9999;
+  margin-left: 0;
+}
+
+.zcr-sticker-trigger {
+  opacity: 0;
+  pointer-events: none;
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.zcr-sticker-host:hover .zcr-sticker-trigger,
+.zcr-sticker-picker[data-open="true"] .zcr-sticker-trigger {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+
+.zcr-sticker-badges {
+  position: absolute;
+  bottom: -10px;
+  right: 4px;
+  z-index: 9998;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.zcr-sticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  background: var(--zcr-bg);
+  color: var(--zcr-text);
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.zcr-sticker-badge-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--zcr-muted);
+}
+
+.zcr-clear-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 7px;
+  border: none;
+  border-radius: 6px;
+  background: var(--zcr-danger-bg);
+  color: var(--zcr-danger);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zcr-clear-btn:hover {
+  opacity: 0.85;
+}
+
+.zcr-sticker-clear {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid var(--zcr-border);
+  background: var(--zcr-bg);
+  color: var(--zcr-danger);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.zcr-sticker-host:hover .zcr-sticker-clear,
+.zcr-sticker-badges:hover .zcr-sticker-clear {
+  display: inline-flex;
 }

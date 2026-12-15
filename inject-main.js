@@ -4,6 +4,7 @@
   const STORAGE_KEY_FAVORITES = 'zcr_favorite_emojis_v1';
   const STORAGE_KEY_RECENTS = 'zcr_recent_emojis_v1';
   const STORAGE_KEY_RUNTIME_MAP = 'zcr_runtime_map_v1';
+  const STORAGE_KEY_STICKER_REACTIONS = 'zcr_sticker_reactions_v1';
   const REACTION_ENDPOINTS = ['/api/message/reaction', '/api/group/reaction'];
   const RECENT_LIMIT = 16;
   const FAVORITE_LIMIT = 24;
@@ -23,7 +24,9 @@
   let customByIcon = new Map();
   let runtimeMap = new Map();
   let pendingOverride = null;
+  let pendingStickerTarget = null;
   let lastOutgoingReaction = null;
+  let cachedSendReaction = null;
   const patchedIconMaps = new WeakSet();
 
   // ---------------------------------------------------------------------------
@@ -204,6 +207,42 @@
     rebuildReactionMap();
   }
 
+  let stickerReactionsMap = new Map();
+
+  function loadStickerReactions() {
+    const saved = loadJsonStorage(STORAGE_KEY_STICKER_REACTIONS, {});
+    if (saved && typeof saved === 'object') {
+      for (const [gMsgID, list] of Object.entries(saved)) {
+        if (Array.isArray(list)) {
+          stickerReactionsMap.set(String(gMsgID), list);
+        }
+      }
+    }
+  }
+
+  function saveStickerReactions() {
+    const obj = {};
+    for (const [k, v] of stickerReactionsMap.entries()) {
+      obj[k] = v;
+    }
+    saveJsonStorage(STORAGE_KEY_STICKER_REACTIONS, obj);
+  }
+
+  function recordStickerReaction(gMsgID, rType, rIcon) {
+    const key = String(gMsgID);
+    const list = stickerReactionsMap.get(key) ? [...stickerReactionsMap.get(key)] : [];
+    const existing = list.find((item) => Number(item.rType) === Number(rType) && item.rIcon === rIcon);
+    if (existing) {
+      existing.count = (existing.count || 1) + 1;
+    } else {
+      list.push({ rType: Number(rType), rIcon, count: 1 });
+    }
+    stickerReactionsMap.set(key, list);
+    saveStickerReactions();
+    renderAllStickerBadges();
+  }
+
+  loadStickerReactions();
   loadInitialConfig();
 
   window.addEventListener('message', (event) => {
@@ -248,17 +287,50 @@
             };
           }
 
-          if (chosen && Number.isFinite(chosen.rType) && chosen.rIcon) {
+          let nextRMsg = value.rMsg;
+          let stickerTargetUsed = null;
+
+          if (pendingStickerTarget && pendingStickerTarget.expiresAt > now) {
+            nextRMsg = [
+              {
+                gMsgID: String(pendingStickerTarget.gMsgID),
+                cMsgID: Number(pendingStickerTarget.cMsgID),
+                msgType: 4
+              }
+            ];
+            stickerTargetUsed = pendingStickerTarget;
+            pendingStickerTarget = null;
+          }
+
+          if ((chosen && Number.isFinite(chosen.rType) && (chosen.rIcon || chosen.rType === -1)) || stickerTargetUsed) {
             targetValue = {
               ...value,
-              rType: chosen.rType,
-              rIcon: chosen.rIcon
+              rMsg: nextRMsg,
+              rType: chosen && Number.isFinite(chosen.rType) ? chosen.rType : value.rType,
+              rIcon: chosen && typeof chosen.rIcon === 'string' ? chosen.rIcon : value.rIcon
             };
-            registerRuntimeReaction(chosen.rType, chosen.rIcon);
-            console.info(LOG_PREFIX, 'Injected custom reaction into serialized payload:', {
-              original: { rType: value.rType, rIcon: value.rIcon },
-              custom: { rType: targetValue.rType, rIcon: targetValue.rIcon }
-            });
+            registerRuntimeReaction(targetValue.rType, targetValue.rIcon);
+
+            if (stickerTargetUsed) {
+              if (Number(targetValue.rType) === -1) {
+                stickerReactionsMap.delete(String(stickerTargetUsed.gMsgID));
+                saveStickerReactions();
+                renderAllStickerBadges();
+              } else {
+                recordStickerReaction(stickerTargetUsed.gMsgID, targetValue.rType, targetValue.rIcon);
+              }
+              console.info(LOG_PREFIX, 'Dispatched sticker reaction:', {
+                gMsgID: stickerTargetUsed.gMsgID,
+                cMsgID: stickerTargetUsed.cMsgID,
+                rType: targetValue.rType,
+                rIcon: targetValue.rIcon
+              });
+            } else {
+              console.info(LOG_PREFIX, 'Injected custom reaction into serialized payload:', {
+                original: { rType: value.rType, rIcon: value.rIcon },
+                custom: { rType: targetValue.rType, rIcon: targetValue.rIcon }
+              });
+            }
           }
 
           for (const msgRef of targetValue.rMsg) {
@@ -440,21 +512,44 @@
   // ---------------------------------------------------------------------------
   // 4. Enhanced .zcr-popover UI (Quick-send, Search/Categories, Saved, Favorites, Recents, Unicode Grid)
   // ---------------------------------------------------------------------------
-  function buildPickerElement(sendReaction) {
+  function findAnyVisibleSendReaction() {
+    if (typeof cachedSendReaction === 'function') {
+      return cachedSendReaction;
+    }
+    const candidates = document.querySelectorAll(
+      '.emoji-list-wrapper, .reaction-emoji-list, .msg-item, [class*="message"]'
+    );
+    for (const el of candidates) {
+      const fn = findFiberPropUpToDepth(el, 'sendReaction', 15);
+      if (typeof fn === 'function') {
+        cachedSendReaction = fn;
+        return fn;
+      }
+    }
+    return null;
+  }
+
+  function buildPickerElement(sendReaction, stickerTarget = null) {
     const container = document.createElement('div');
-    container.className = 'zcr-picker';
+    container.className = stickerTarget ? 'zcr-picker zcr-sticker-picker' : 'zcr-picker';
     container.setAttribute('data-open', 'false');
 
     const triggerBtn = document.createElement('button');
     triggerBtn.type = 'button';
-    triggerBtn.className = 'zcr-trigger-btn';
+    triggerBtn.className = stickerTarget ? 'zcr-trigger-btn zcr-sticker-trigger' : 'zcr-trigger-btn';
     triggerBtn.textContent = '+';
-    triggerBtn.title = 'Custom & Unicode Reactions';
+    triggerBtn.title = stickerTarget ? 'React to Sticker' : 'Custom & Unicode Reactions';
 
     const popover = document.createElement('div');
     popover.className = 'zcr-popover';
+    popover.setAttribute('data-open', 'false');
     popover.addEventListener('click', (e) => e.stopPropagation());
     popover.addEventListener('mousedown', (e) => e.stopPropagation());
+
+    const closePopover = () => {
+      container.setAttribute('data-open', 'false');
+      popover.setAttribute('data-open', 'false');
+    };
 
     // Quick-send input + Search input
     const inputRow = document.createElement('div');
@@ -492,19 +587,31 @@
       pendingOverride = {
         rType: payload.rType,
         rIcon: payload.rIcon,
-        expiresAt: Date.now() + 2000
+        expiresAt: Date.now() + 2500
       };
 
-      if (typeof sendReaction === 'function') {
-        sendReaction({
+      if (stickerTarget) {
+        pendingStickerTarget = {
+          gMsgID: String(stickerTarget.gMsgID),
+          cMsgID: Number(stickerTarget.cMsgID),
+          msgType: 4,
+          expiresAt: Date.now() + 2500
+        };
+      }
+
+      const activeSendReaction = typeof sendReaction === 'function' ? sendReaction : findAnyVisibleSendReaction();
+      if (typeof activeSendReaction === 'function') {
+        cachedSendReaction = activeSendReaction;
+        activeSendReaction({
           rType: payload.rType,
           rIcon: payload.rIcon
         });
       } else {
-        console.warn(LOG_PREFIX, 'sendReaction prop not found on React Fiber.');
+        pendingStickerTarget = null;
+        console.warn(LOG_PREFIX, 'sendReaction prop not found on any React Fiber in active chat.');
       }
 
-      container.setAttribute('data-open', 'false');
+      closePopover();
     };
 
     const makeEmojiButton = (rIcon, title, explicitRType = null, isTextChip = false) => {
@@ -547,6 +654,44 @@
         });
         tabsEl.appendChild(btn);
       }
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'zcr-clear-btn';
+      clearBtn.textContent = 'Clear';
+      clearBtn.title = 'Clear reaction';
+      clearBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        pendingOverride = {
+          rType: -1,
+          rIcon: '',
+          expiresAt: Date.now() + 2500
+        };
+
+        if (stickerTarget) {
+          pendingStickerTarget = {
+            gMsgID: String(stickerTarget.gMsgID),
+            cMsgID: Number(stickerTarget.cMsgID),
+            msgType: 4,
+            expiresAt: Date.now() + 2500
+          };
+          stickerReactionsMap.delete(String(stickerTarget.gMsgID));
+          saveStickerReactions();
+          renderAllStickerBadges();
+        }
+
+        const activeSendReaction = typeof sendReaction === 'function' ? sendReaction : findAnyVisibleSendReaction();
+        if (typeof activeSendReaction === 'function') {
+          cachedSendReaction = activeSendReaction;
+          activeSendReaction({ rType: -1, rIcon: '' });
+        } else {
+          pendingStickerTarget = null;
+        }
+        closePopover();
+      });
+      tabsEl.appendChild(clearBtn);
     };
 
     const renderPopoverContent = () => {
@@ -673,28 +818,79 @@
     renderPopoverContent();
     container._zcrRenderButtons = renderPopoverContent;
 
+    const positionPopover = () => {
+      const rect = triggerBtn.getBoundingClientRect();
+      const popW = popover.offsetWidth || 304;
+      const popH = popover.offsetHeight || 360;
+      const margin = 8;
+
+      let left = rect.right - popW;
+      if (left < margin) {
+        left = rect.left;
+      }
+      left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin));
+
+      let top = rect.top - popH - 6;
+      if (top < margin) {
+        top = Math.min(rect.bottom + 6, window.innerHeight - popH - margin);
+      }
+      top = Math.max(margin, top);
+
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+      popover.style.right = 'auto';
+      popover.style.bottom = 'auto';
+    };
+
     triggerBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const isOpen = container.getAttribute('data-open') === 'true';
-      container.setAttribute('data-open', String(!isOpen));
-      if (!isOpen) {
-        renderPopoverContent();
+      const isOpen = popover.getAttribute('data-open') === 'true';
+
+      // Close any other open popovers
+      document.querySelectorAll('.zcr-popover[data-open="true"]').forEach((p) => {
+        if (p !== popover) p.setAttribute('data-open', 'false');
+      });
+      document.querySelectorAll('.zcr-picker[data-open="true"]').forEach((c) => {
+        if (c !== container) c.setAttribute('data-open', 'false');
+      });
+
+      if (isOpen) {
+        closePopover();
+        return;
       }
+
+      if (popover.parentElement !== document.body && document.body) {
+        document.body.appendChild(popover);
+      }
+      renderPopoverContent();
+      container.setAttribute('data-open', 'true');
+      popover.setAttribute('data-open', 'true');
+      positionPopover();
+      requestAnimationFrame(positionPopover);
     });
 
-    popover.addEventListener('mouseleave', () => {
-      if (document.activeElement !== quickSendInput && document.activeElement !== searchInput) {
-        container.setAttribute('data-open', 'false');
+    const onDocClick = (e) => {
+      if (popover.getAttribute('data-open') !== 'true') return;
+      if (!popover.contains(e.target) && !triggerBtn.contains(e.target)) {
+        closePopover();
       }
-    });
+    };
+
+    const onDocKeyDown = (e) => {
+      if (e.key === 'Escape' && popover.getAttribute('data-open') === 'true') {
+        closePopover();
+      }
+    };
+
+    document.addEventListener('click', onDocClick, true);
+    document.addEventListener('keydown', onDocKeyDown, true);
 
     popover.appendChild(inputRow);
     popover.appendChild(tabsEl);
     popover.appendChild(scrollBody);
 
     container.appendChild(triggerBtn);
-    container.appendChild(popover);
     return container;
   }
 
@@ -715,6 +911,9 @@
       tryPatchIconMapFromElement(wrapperEl);
 
       const sendReaction = findFiberPropUpToDepth(wrapperEl, 'sendReaction', 12);
+      if (typeof sendReaction === 'function') {
+        cachedSendReaction = sendReaction;
+      }
       const pickerEl = buildPickerElement(sendReaction);
       listEl.appendChild(pickerEl);
     });
@@ -798,6 +997,220 @@
     });
   }
 
+  function extractStickerTarget(el) {
+    const rootFiber = getReactFiber(el);
+    if (!rootFiber) return null;
+
+    let childStickerId = null;
+    if (rootFiber.memoizedProps) {
+      childStickerId =
+        (rootFiber.memoizedProps.sticker && rootFiber.memoizedProps.sticker.id) ||
+        (rootFiber.memoizedProps.UIContent && rootFiber.memoizedProps.UIContent.id) ||
+        null;
+    }
+
+    let cur = rootFiber;
+    let depth = 0;
+    while (cur && depth < 5) {
+      const props = cur.memoizedProps;
+      if (props && typeof props === 'object') {
+        if (!childStickerId) {
+          childStickerId =
+            (props.sticker && props.sticker.id) ||
+            (props.UIContent && props.UIContent.id) ||
+            null;
+        }
+
+        const msgData = props.data || props.messageInfo;
+        if (msgData && typeof msgData === 'object') {
+          const msgType = Number(msgData.msgType);
+          const isSticker = msgType === 4 || msgData.originMsgType === 'chat.sticker';
+
+          // Direct individual sticker element (msgType: 4)
+          if (isSticker && msgData.msgId && !String(msgData.msgId).startsWith('grp')) {
+            return {
+              gMsgID: String(msgData.msgId),
+              cMsgID: Number(msgData.cliMsgId || msgData.cMsgID || 0),
+              msgType: 4,
+              syncedReactions: msgData.reactions || msgData.reactList || null
+            };
+          }
+
+          // Virtual stickerGroupMessage wrapper (msgType: 2502): match exact child by sticker.id
+          if (msgType === 2502 && childStickerId && Array.isArray(msgData.message)) {
+            const matched = msgData.message.find((m) => {
+              if (!m || typeof m !== 'object') return false;
+              const mId = m.id || m.stickerId || (m.UIContent && m.UIContent.id);
+              return mId === childStickerId && (Number(m.msgType) === 4 || m.originMsgType === 'chat.sticker');
+            });
+            if (matched && matched.msgId) {
+              return {
+                gMsgID: String(matched.msgId),
+                cMsgID: Number(matched.cliMsgId || matched.cMsgID || 0),
+                msgType: 4,
+                syncedReactions: matched.reactions || matched.reactList || null
+              };
+            }
+          }
+
+          // Do not walk past a 2502 group wrapper without a matched child sticker
+          if (msgType === 2502) {
+            return null;
+          }
+        }
+      }
+      cur = cur.return;
+      depth += 1;
+    }
+    return null;
+  }
+
+  function renderStickerBadges(hostEl, gMsgID) {
+    const reactions = stickerReactionsMap.get(String(gMsgID));
+    let container = hostEl.querySelector(':scope > .zcr-sticker-badges');
+
+    if (!reactions || reactions.length === 0) {
+      if (container) container.remove();
+      return;
+    }
+
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'zcr-sticker-badges';
+      hostEl.appendChild(container);
+    }
+
+    container.replaceChildren();
+    for (const item of reactions) {
+      const pill = document.createElement('span');
+      pill.className = 'zcr-sticker-badge';
+      pill.title = `${item.rIcon} (rType: ${item.rType}) — Click to resend`;
+
+      pill.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const cMsgID = Number(hostEl.getAttribute('data-zcr-sticker-cid') || 0);
+        const rType = Number(item.rType);
+        const rIcon = item.rIcon;
+
+        pendingOverride = {
+          rType,
+          rIcon,
+          expiresAt: Date.now() + 2500
+        };
+        pendingStickerTarget = {
+          gMsgID: String(gMsgID),
+          cMsgID,
+          msgType: 4,
+          expiresAt: Date.now() + 2500
+        };
+
+        const activeSendReaction = findAnyVisibleSendReaction();
+        if (typeof activeSendReaction === 'function') {
+          cachedSendReaction = activeSendReaction;
+          activeSendReaction({ rType, rIcon });
+        } else {
+          pendingStickerTarget = null;
+          console.warn(LOG_PREFIX, 'sendReaction prop not found on any React Fiber in active chat.');
+        }
+      });
+
+      const iconSpan = document.createElement('span');
+      iconSpan.textContent = item.rIcon;
+      pill.appendChild(iconSpan);
+
+      if (item.count > 1) {
+        const countSpan = document.createElement('span');
+        countSpan.className = 'zcr-sticker-badge-count';
+        countSpan.textContent = String(item.count);
+        pill.appendChild(countSpan);
+      }
+      container.appendChild(pill);
+    }
+
+    const clearStickerBtn = document.createElement('button');
+    clearStickerBtn.type = 'button';
+    clearStickerBtn.className = 'zcr-sticker-clear';
+    clearStickerBtn.textContent = '× Clear';
+    clearStickerBtn.title = 'Clear sticker reactions';
+    clearStickerBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const cMsgID = Number(hostEl.getAttribute('data-zcr-sticker-cid') || 0);
+      pendingOverride = { rType: -1, rIcon: '', expiresAt: Date.now() + 2500 };
+      pendingStickerTarget = {
+        gMsgID: String(gMsgID),
+        cMsgID,
+        msgType: 4,
+        expiresAt: Date.now() + 2500
+      };
+
+      stickerReactionsMap.delete(String(gMsgID));
+      saveStickerReactions();
+      renderStickerBadges(hostEl, gMsgID);
+
+      const activeSendReaction = findAnyVisibleSendReaction();
+      if (typeof activeSendReaction === 'function') {
+        cachedSendReaction = activeSendReaction;
+        activeSendReaction({ rType: -1, rIcon: '' });
+      } else {
+        pendingStickerTarget = null;
+      }
+    });
+    container.appendChild(clearStickerBtn);
+  }
+
+  function renderAllStickerBadges() {
+    document.querySelectorAll('.zcr-sticker-host[data-zcr-sticker-id]').forEach((hostEl) => {
+      renderStickerBadges(hostEl, hostEl.getAttribute('data-zcr-sticker-id'));
+    });
+  }
+
+  function enhanceStickerMessages() {
+    const candidates = document.querySelectorAll(
+      '[class*="sticker"], .card--sticker, img[src*="sticker"]'
+    );
+
+    candidates.forEach((el) => {
+      if (el.closest('.zcr-picker') || el.closest('.zcr-popover')) return;
+      if (el.getAttribute('data-zcr-sticker-initialized') === 'true') return;
+      if (el.closest('[data-zcr-sticker-initialized="true"]')) return;
+
+      const target = extractStickerTarget(el);
+      if (!target || !target.gMsgID) return;
+
+      // Avoid duplicate triggers for the same gMsgID
+      if (document.querySelector(`.zcr-sticker-host[data-zcr-sticker-id="${CSS.escape(target.gMsgID)}"]`)) {
+        return;
+      }
+
+      el.setAttribute('data-zcr-sticker-initialized', 'true');
+      el.setAttribute('data-zcr-sticker-id', target.gMsgID);
+      el.setAttribute('data-zcr-sticker-cid', String(target.cMsgID || 0));
+      el.classList.add('zcr-sticker-host');
+
+      if (Array.isArray(target.syncedReactions) && target.syncedReactions.length > 0) {
+        const merged = target.syncedReactions
+          .filter((r) => r && (r.rIcon || typeof r.rType !== 'undefined'))
+          .map((r) => ({
+            rType: Number(r.rType),
+            rIcon: r.rIcon || runtimeMap.get(Number(r.rType)) || '👍',
+            count: Number(r.total || r.count || 1)
+          }));
+        if (merged.length > 0) {
+          stickerReactionsMap.set(target.gMsgID, merged);
+          saveStickerReactions();
+        }
+      }
+
+      const pickerEl = buildPickerElement(null, target);
+      el.appendChild(pickerEl);
+      renderStickerBadges(el, target.gMsgID);
+    });
+  }
+
   function startObserver() {
     const root = document.querySelector('#app') || document.body || document.documentElement;
     if (!root) {
@@ -808,12 +1221,14 @@
     const observer = new MutationObserver(() => {
       requestAnimationFrame(() => {
         enhanceReactionLists();
+        enhanceStickerMessages();
         renderCustomBadgesInDom();
       });
     });
 
     observer.observe(root, { childList: true, subtree: true });
     enhanceReactionLists();
+    enhanceStickerMessages();
     renderCustomBadgesInDom();
   }
 
